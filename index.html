@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JanAushadhi Price Radar — Official PMBJP Generic MRP Directory</title>
+  <title>JanAushadhi Price Radar — Search by Brand, Company, or Salt</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -12,6 +12,7 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #34d399;
+      --blue: #38bdf8;
       --warn: #f59e0b;
     }
     * { box-sizing: border-box; }
@@ -22,9 +23,17 @@
       color: var(--text);
       line-height: 1.5;
     }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 56px; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 24px 16px 64px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
     header h1 { margin: 0 0 6px; font-size: 1.8rem; }
     header p { margin: 0; color: var(--muted); }
+    .top-links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      background: var(--accent); color: #06281e; border: none; border-radius: 8px;
+      padding: 9px 13px; font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none; display: inline-block;
+    }
+    .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
     .notice {
       background: rgba(245, 158, 11, 0.1);
       border: 1px solid rgba(245, 158, 11, 0.45);
@@ -32,15 +41,26 @@
       border-radius: 8px;
       padding: 12px 14px;
       margin: 16px 0;
+      font-size: 0.88rem;
+    }
+    .brand-banner {
+      display: none;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 10px 0 14px;
       font-size: 0.9rem;
     }
+    .brand-banner.show { display: block; }
     .controls {
       display: grid;
-      grid-template-columns: 1.4fr 1fr 1fr auto;
+      grid-template-columns: 1.7fr 1fr 1fr auto;
       gap: 10px;
-      margin: 16px 0;
+      margin: 14px 0;
     }
-    @media (max-width: 780px) { .controls { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .controls { grid-template-columns: 1fr; } }
     input, select {
       background: var(--card);
       color: var(--text);
@@ -49,97 +69,220 @@
       padding: 10px 12px;
       font-size: 0.92rem;
     }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    .layout { display: grid; grid-template-columns: 1fr 330px; gap: 16px; align-items: start; }
+    @media (max-width: 1020px) { .layout { grid-template-columns: 1fr; } }
     table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th, td { padding: 10px 11px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
     th { background: #0f172a; color: var(--muted); font-weight: 600; }
-    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; background: rgba(52,211,153,0.16); color: var(--accent); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: rgba(52,211,153,0.16); color: var(--accent); }
     .pill-warn { background: rgba(245,158,11,0.18); color: var(--warn); }
-    .meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 10px; }
+    .meta { color: var(--muted); font-size: 0.86rem; margin-bottom: 8px; }
+    .basket {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      position: sticky; top: 16px;
+    }
+    .basket h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .basket-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.84rem;
+    }
+    .basket-total { font-size: 1.1rem; font-weight: 700; margin: 12px 0; color: var(--accent); }
+    @media print { .controls, .top-links, .notice, .btn-sm { display: none !important; } }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <h1>JanAushadhi Price Radar</h1>
-      <p>Searchable catalog of official PMBJP Jan Aushadhi generic medicines, surgical consumables, and nutraceuticals.</p>
+      <div>
+        <h1>JanAushadhi Price Radar</h1>
+        <p>Search by <strong>brand name</strong> (e.g. Petril, Dolo, Telma, Pan-D), <strong>company</strong> (Micro Labs, Cipla, Sun), <strong>salt</strong> (Clonazepam), or <strong>Drug Code</strong>.</p>
+      </div>
+      <div class="top-links">
+        <a class="btn" href="https://janaushadhi.gov.in/KendraDetails.aspx" target="_blank" rel="noopener">Official Kendra Locator ↗</a>
+        <a class="btn btn-ghost" href="https://www.google.com/maps/search/Jan+Aushadhi+Kendra+near+me" target="_blank" rel="noopener">Maps Near Me ↗</a>
+        <a class="btn btn-ghost" href="./jan_aushadhi_catalog.csv" download>Download CSV</a>
+      </div>
     </header>
 
     <div class="notice">
-      <strong>Unofficial &amp; Not Medical Advice:</strong> Not affiliated with PMBI / Govt. of India. Always consult a licensed doctor/pharmacist before substituting medicines, and verify availability at your local Jan Aushadhi Kendra.
-      <br /><strong>Retail Price Comparison Status:</strong> <em>Under Validation</em> — upstream retail comparison values failing duplicate-price or extreme-outlier gates are quarantined and hidden from default rankings.
+      <strong>Unofficial &amp; Not Medical Advice:</strong> Not affiliated with PMBI / Govt. of India. Brand-to-salt mapping shows generic salt equivalents only — always verify exact strength (e.g. 0.25mg vs 0.5mg), release type (MD/SR/plain), and stock with your doctor/pharmacist. Retail comparisons failing outlier/duplicate gates are quarantined (<em>under validation</em>).
     </div>
 
     <div class="controls">
-      <input id="q" type="search" placeholder="Search generic salt, drug code, or therapeutic group..." />
+      <input id="q" type="search" placeholder="Try: Petril, Micro Labs, Clonazepam, Dolo, Telma, Augmentin..." />
       <select id="catFilter">
-        <option value="Medicines">Medicines (Default)</option>
         <option value="">All Categories</option>
+        <option value="Medicines" selected>Medicines (Default)</option>
         <option value="Surgical &amp; Consumables">Surgical &amp; Consumables</option>
         <option value="Nutraceuticals &amp; Food">Nutraceuticals &amp; Food</option>
         <option value="Vaccines &amp; Injectables">Vaccines &amp; Injectables</option>
       </select>
       <select id="groupFilter"><option value="">All Therapeutic Groups</option></select>
-      <a href="./jan_aushadhi_catalog.csv" download style="align-self:center;">Download CSV</a>
+      <button id="clearBtn" class="btn btn-ghost" type="button">Reset</button>
     </div>
 
+    <div id="brandBanner" class="brand-banner"></div>
     <div id="summary" class="meta">Loading Jan Aushadhi catalog...</div>
-    <table>
-      <thead>
-        <tr>
-          <th>Drug Code</th>
-          <th>Generic Name</th>
-          <th>Category</th>
-          <th>Unit Size</th>
-          <th>Official Jan Aushadhi MRP</th>
-          <th>Retail Audit Status</th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
+
+    <div class="layout">
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>Drug Code</th>
+              <th>Generic Salt &amp; Pack</th>
+              <th>Official MRP</th>
+              <th>Per Unit</th>
+              <th>Retail Audit</th>
+              <th>Basket</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <aside class="basket">
+        <h3>My Monthly Kendra Basket</h3>
+        <div class="meta">Build your family prescription list with exact PMBJP Drug Codes to show at the counter.</div>
+        <div id="basketList" class="meta">No medicines added yet.</div>
+        <div id="basketTotal" class="basket-total">Monthly Total: ₹0.00</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="copyBasketBtn" class="btn btn-sm" type="button">Copy Counter List</button>
+          <button id="printBasketBtn" class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Print</button>
+          <button id="clearBasketBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        </div>
+      </aside>
+    </div>
   </div>
 
   <script>
+    const BASKET_KEY = "janaushadhi_basket_v1";
     let allItems = [];
+    let brandAliases = [];
+
+    function loadBasket() {
+      try { return JSON.parse(localStorage.getItem(BASKET_KEY) || "{}"); }
+      catch { return {}; }
+    }
+
+    function saveBasket(b) {
+      localStorage.setItem(BASKET_KEY, JSON.stringify(b));
+      renderBasket();
+    }
+
+    function findBrandMatches(query) {
+      if (!query || query.length < 2) return [];
+      return brandAliases.filter(b =>
+        b.brand.toLowerCase().includes(query) || b.company.toLowerCase().includes(query)
+      );
+    }
 
     function render() {
       const q = document.getElementById("q").value.trim().toLowerCase();
       const cat = document.getElementById("catFilter").value;
       const grp = document.getElementById("groupFilter").value;
 
+      const brandMatches = findBrandMatches(q);
+      const matchedSalts = [...new Set(brandMatches.map(b => b.salt.toLowerCase()))];
+      const banner = document.getElementById("brandBanner");
+
+      if (brandMatches.length > 0) {
+        const preview = brandMatches.slice(0, 4).map(b => `<strong>${b.brand}</strong> (${b.company}) → <code>${b.salt}</code>`).join(" · ");
+        banner.innerHTML = `Matched Brand / Company: ${preview}. Showing matching Jan Aushadhi generic salts below.`;
+        banner.classList.add("show");
+      } else {
+        banner.classList.remove("show");
+      }
+
       const filtered = allItems.filter(item => {
         if (cat && item.ProductCategory !== cat) return false;
         if (grp && item.GroupName !== grp) return false;
         if (!q) return true;
-        return [item.DrugCode, item.GenericName, item.GroupName, item.ProductCategory]
-          .join(" ").toLowerCase().includes(q);
+        const hay = [item.DrugCode, item.GenericName, item.GroupName, item.ProductCategory].join(" ").toLowerCase();
+        if (hay.includes(q)) return true;
+        return matchedSalts.some(s => item.GenericName.toLowerCase().includes(s));
       });
 
       document.getElementById("summary").textContent =
         `Showing ${Math.min(filtered.length, 250)} of ${filtered.length} matching items (Total catalog: ${allItems.length}).`;
 
       document.getElementById("tbody").innerHTML = filtered.slice(0, 250).map(item => {
+        const unitStr = item.UnitPrice_INR ? `₹${item.UnitPrice_INR.toFixed(2)} / unit` : "—";
         const retailCell = item.Retail_Status === "under_audit_passed_gates" && item.Validated_Retail_MRP_INR
-          ? `<span class="pill">₹${item.Validated_Retail_MRP_INR.toFixed(2)} (under audit)</span>`
-          : `<span class="pill pill-warn">${item.Retail_Status === "quarantined" ? "Quarantined (outlier)" : "Under validation"}</span>`;
+          ? `<span class="pill">₹${item.Validated_Retail_MRP_INR.toFixed(2)} (audit)</span>`
+          : `<span class="pill pill-warn">${item.Retail_Status === "quarantined" ? "Quarantined" : "Under validation"}</span>`;
         return `
           <tr>
             <td><code>${item.DrugCode}</code></td>
-            <td><strong>${item.GenericName}</strong><br /><span style="color:#9ca3af;font-size:0.8rem;">${item.GroupName}</span></td>
-            <td>${item.ProductCategory}</td>
-            <td>${item.UnitSize}</td>
+            <td><strong>${item.GenericName}</strong><br /><span style="color:#9ca3af;font-size:0.79rem;">${item.UnitSize} · ${item.GroupName}</span></td>
             <td><strong>₹${item.MRP_INR.toFixed(2)}</strong></td>
+            <td>${unitStr}</td>
             <td>${retailCell}</td>
+            <td><button class="btn btn-sm add-basket" type="button" data-code="${item.DrugCode}">+ Basket</button></td>
           </tr>
         `;
       }).join("");
+
+      document.querySelectorAll(".add-basket").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const code = e.target.dataset.code;
+          const item = allItems.find(x => x.DrugCode === code);
+          if (!item) return;
+          const b = loadBasket();
+          b[code] = b[code] ? { ...b[code], qty: b[code].qty + 1 } : { DrugCode: code, GenericName: item.GenericName, UnitSize: item.UnitSize, MRP_INR: item.MRP_INR, qty: 1 };
+          saveBasket(b);
+        });
+      });
+    }
+
+    function renderBasket() {
+      const b = loadBasket();
+      const items = Object.values(b);
+      const list = document.getElementById("basketList");
+      if (!items.length) {
+        list.textContent = "No medicines added yet.";
+        document.getElementById("basketTotal").textContent = "Monthly Total: ₹0.00";
+        return;
+      }
+      let total = 0;
+      list.innerHTML = items.map(it => {
+        const sub = it.MRP_INR * it.qty;
+        total += sub;
+        return `
+          <div class="basket-item">
+            <div>
+              <strong>${it.GenericName}</strong><br />
+              <span style="color:#9ca3af;">Code: ${it.DrugCode} · ${it.UnitSize} · ₹${it.MRP_INR.toFixed(2)} × ${it.qty}</span>
+            </div>
+            <div style="display:flex; gap:4px; align-items:center;">
+              <button class="btn btn-ghost btn-sm b-dec" data-code="${it.DrugCode}">-</button>
+              <button class="btn btn-ghost btn-sm b-inc" data-code="${it.DrugCode}">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("basketTotal").textContent = `Monthly Total: ₹${total.toFixed(2)}`;
+
+      document.querySelectorAll(".b-inc").forEach(btn => btn.addEventListener("click", e => {
+        const b2 = loadBasket();
+        b2[e.target.dataset.code].qty += 1;
+        saveBasket(b2);
+      }));
+      document.querySelectorAll(".b-dec").forEach(btn => btn.addEventListener("click", e => {
+        const b2 = loadBasket();
+        const code = e.target.dataset.code;
+        b2[code].qty -= 1;
+        if (b2[code].qty <= 0) delete b2[code];
+        saveBasket(b2);
+      }));
     }
 
     async function init() {
       const resp = await fetch("./data/medicines.json");
       const data = await resp.json();
       allItems = data.medicines || [];
+      brandAliases = data.brand_aliases || [];
+
       const groups = [...new Set(allItems.map(x => x.GroupName))].sort();
       const gSel = document.getElementById("groupFilter");
       groups.forEach(g => {
@@ -147,10 +290,26 @@
         opt.value = g; opt.textContent = g; gSel.appendChild(opt);
       });
       render();
+      renderBasket();
     }
 
     ["q", "catFilter", "groupFilter"].forEach(id => {
       document.getElementById(id).addEventListener(id === "q" ? "input" : "change", render);
+    });
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      document.getElementById("q").value = "";
+      document.getElementById("catFilter").value = "";
+      document.getElementById("groupFilter").value = "";
+      render();
+    });
+    document.getElementById("clearBasketBtn").addEventListener("click", () => saveBasket({}));
+    document.getElementById("copyBasketBtn").addEventListener("click", () => {
+      const items = Object.values(loadBasket());
+      if (!items.length) return;
+      const lines = items.map(it => `Drug Code ${it.DrugCode}: ${it.GenericName} (${it.UnitSize}) x ${it.qty} = Rs.${(it.MRP_INR * it.qty).toFixed(2)}`);
+      navigator.clipboard?.writeText(lines.join("\n"));
+      document.getElementById("copyBasketBtn").textContent = "Copied!";
+      setTimeout(() => { document.getElementById("copyBasketBtn").textContent = "Copy Counter List"; }, 1500);
     });
     init();
   </script>

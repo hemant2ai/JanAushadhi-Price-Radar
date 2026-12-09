@@ -29,10 +29,81 @@ FIELDNAMES = [
     "GroupName",
     "UnitSize",
     "MRP_INR",
+    "UnitPrice_INR",
     "Retail_Status",
     "Validated_Retail_MRP_INR",
     "Validated_Savings_Pct",
     "Validation_Flags",
+]
+
+# Curated Indian prescription brand -> manufacturer -> generic salt lookup.
+# Verified against GenericName substrings present in the Jan Aushadhi catalog.
+BRAND_ALIASES: list[dict[str, str]] = [
+    {"brand": "Petril", "company": "Micro Labs", "salt": "clonazepam"},
+    {"brand": "Petril MD", "company": "Micro Labs", "salt": "clonazepam"},
+    {"brand": "Petril Plus", "company": "Micro Labs", "salt": "escitalopram"},
+    {"brand": "Clonotril", "company": "Torrent", "salt": "clonazepam"},
+    {"brand": "Rivotril", "company": "Roche / Abbott", "salt": "clonazepam"},
+    {"brand": "Zapiz", "company": "Intas", "salt": "clonazepam"},
+    {"brand": "Dolo 650", "company": "Micro Labs", "salt": "paracetamol"},
+    {"brand": "Calpol", "company": "GSK", "salt": "paracetamol"},
+    {"brand": "Crocin", "company": "Haleon / GSK", "salt": "paracetamol"},
+    {"brand": "Augmentin", "company": "GSK", "salt": "amoxycillin"},
+    {"brand": "Moxikind CV", "company": "Mankind", "salt": "amoxycillin"},
+    {"brand": "Clavam", "company": "Alkem", "salt": "amoxycillin"},
+    {"brand": "Pan 40", "company": "Alkem", "salt": "pantoprazole"},
+    {"brand": "Pan-D", "company": "Alkem", "salt": "pantoprazole"},
+    {"brand": "Pantocid", "company": "Sun Pharma", "salt": "pantoprazole"},
+    {"brand": "Razo", "company": "Dr. Reddy's", "salt": "rabeprazole"},
+    {"brand": "Omez", "company": "Dr. Reddy's", "salt": "omeprazole"},
+    {"brand": "Telma", "company": "Glenmark", "salt": "telmisartan"},
+    {"brand": "Telmikind", "company": "Mankind", "salt": "telmisartan"},
+    {"brand": "Tazloc", "company": "USV", "salt": "telmisartan"},
+    {"brand": "Glycomet", "company": "USV", "salt": "metformin"},
+    {"brand": "Glycomet-GP", "company": "USV", "salt": "glimepiride"},
+    {"brand": "Amaryl", "company": "Sanofi", "salt": "glimepiride"},
+    {"brand": "Gemer", "company": "Sun Pharma", "salt": "glimepiride"},
+    {"brand": "Atorva", "company": "Zydus", "salt": "atorvastatin"},
+    {"brand": "Lipitor / Tonact", "company": "Lupin", "salt": "atorvastatin"},
+    {"brand": "Rosuvas", "company": "Sun Pharma", "salt": "rosuvastatin"},
+    {"brand": "Rozavel", "company": "Sun Pharma", "salt": "rosuvastatin"},
+    {"brand": "Azithral", "company": "Alembic", "salt": "azithromycin"},
+    {"brand": "Azee", "company": "Cipla", "salt": "azithromycin"},
+    {"brand": "Montair LC", "company": "Cipla", "salt": "montelukast"},
+    {"brand": "Telekast L", "company": "Lupin", "salt": "montelukast"},
+    {"brand": "Allegra", "company": "Sanofi", "salt": "fexofenadine"},
+    {"brand": "Cetzine", "company": "GSK", "salt": "cetirizine"},
+    {"brand": "Okacet", "company": "Cipla", "salt": "cetirizine"},
+    {"brand": "1-AL / Leczine", "company": "FDC / Alkem", "salt": "levocetirizine"},
+    {"brand": "Stamlo", "company": "Dr. Reddy's", "salt": "amlodipine"},
+    {"brand": "Amlokind", "company": "Mankind", "salt": "amlodipine"},
+    {"brand": "Cilacar", "company": "J.B. Chemicals", "salt": "cilnidipine"},
+    {"brand": "Ecosprin", "company": "USV", "salt": "aspirin"},
+    {"brand": "Clopilet", "company": "Sun Pharma", "salt": "clopidogrel"},
+    {"brand": "Deplatt", "company": "Torrent", "salt": "clopidogrel"},
+    {"brand": "Forxiga", "company": "AstraZeneca", "salt": "dapagliflozin"},
+    {"brand": "Udapa", "company": "Abbott", "salt": "dapagliflozin"},
+    {"brand": "Januvia", "company": "MSD", "salt": "sitagliptin"},
+    {"brand": "Galvus", "company": "Novartis", "salt": "vildagliptin"},
+    {"brand": "Zomelis", "company": "Novartis / Abbott", "salt": "vildagliptin"},
+    {"brand": "Zifi", "company": "FDC", "salt": "cefixime"},
+    {"brand": "Taxim-O", "company": "Alkem", "salt": "cefixime"},
+    {"brand": "Shelcal", "company": "Torrent", "salt": "calcium"},
+    {"brand": "Combiflam", "company": "Sanofi", "salt": "ibuprofen"},
+    {"brand": "Zerodol", "company": "Ipca", "salt": "aceclofenac"},
+    {"brand": "Hifenac", "company": "Intas", "salt": "aceclofenac"},
+    {"brand": "Voveran", "company": "Novartis", "salt": "diclofenac"},
+    {"brand": "Nexito", "company": "Sun Pharma", "salt": "escitalopram"},
+    {"brand": "Restyl", "company": "Cipla", "salt": "alprazolam"},
+    {"brand": "Daxid / Serlift", "company": "Pfizer / Ranbaxy", "salt": "sertraline"},
+    {"brand": "Gabantin", "company": "Sun Pharma", "salt": "gabapentin"},
+    {"brand": "Pregalin", "company": "Torrent", "salt": "pregabalin"},
+    {"brand": "Urimax", "company": "Cipla", "salt": "tamsulosin"},
+    {"brand": "Dytor", "company": "Cipla", "salt": "torasemide"},
+    {"brand": "Cardace", "company": "Sanofi", "salt": "ramipril"},
+    {"brand": "Losar", "company": "Unichem", "salt": "losartan"},
+    {"brand": "Olmesar", "company": "Macleods", "salt": "olmesartan"},
+    {"brand": "Metpure XL / Betaloc", "company": "Emcure / AstraZeneca", "salt": "metoprolol"},
 ]
 
 _NUM_RE = re.compile(r"(\d+(?:\.\d+)?)")
@@ -60,6 +131,18 @@ def _parse_price(val: Any) -> float | None:
         return None
     num = float(m.group(1))
     return num if num > 0 else None
+
+
+def parse_unit_price(mrp: float, unit_size: str) -> float | None:
+    """Compute approximate per-tablet/capsule/unit price for pack sizes like 10's or 15s."""
+    text = unit_size.lower().strip()
+    m = re.match(r"^(?:1\s*[x*]\s*)?(\d+)\s*(?:'?s|tab|tabs|tablet|tablets|cap|caps|capsule|capsules)\b", text)
+    if not m:
+        return None
+    count = int(m.group(1))
+    if count <= 1:
+        return None
+    return round(mrp / count, 2)
 
 
 def classify_product_category(name: str, group: str) -> str:
@@ -154,6 +237,7 @@ def normalize_catalog(raw_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "GroupName": group,
                 "UnitSize": unit,
                 "MRP_INR": round(mrp, 2),
+                "UnitPrice_INR": parse_unit_price(round(mrp, 2), unit),
                 "_raw_retail": _parse_price(item.get("comparePrice")),
             }
         )
@@ -255,6 +339,7 @@ def write_outputs(rows: list[dict[str, Any]], synced_at: str) -> dict[str, Any]:
         "quarantined_count": sum(1 for r in rows if r["Retail_Status"] == "quarantined"),
         "passed_gates_count": sum(1 for r in rows if r["Retail_Status"] == "under_audit_passed_gates"),
         "changes_detected_last_run": history["changes_detected_last_run"],
+        "brand_aliases": BRAND_ALIASES,
         "medicines": rows,
     }
     JSON_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")

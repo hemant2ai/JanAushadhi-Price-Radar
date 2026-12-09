@@ -14,7 +14,7 @@
 ## Live Catalog Snapshot (Medicines)
 
 <!-- CATALOG:START -->
-_Last synced: `2026-12-09T17:40:21Z` | Total products: **2060** | Medicines: **1475** | Retail comparisons quarantined by CI gates: **1394** | Passed automated gates (pending human audit): **632** | MRP changes last run: **0**_
+_Last synced: `2026-12-09T17:45:44Z` | Total products: **2060** | Medicines: **1475** | Retail comparisons quarantined by CI gates: **1394** | Passed automated gates (pending human audit): **632** | MRP changes last run: **0**_
 
 | Drug Code | Generic Name | Category | Unit Size | Official Jan Aushadhi MRP |
 | :--- | :--- | :--- | :--- | :--- |

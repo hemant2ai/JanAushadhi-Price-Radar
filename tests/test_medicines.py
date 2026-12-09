@@ -1,13 +1,23 @@
 import unittest
 
 from sync_medicines import (
+    BRAND_ALIASES,
     classify_product_category,
     detect_mrp_changes,
     normalize_catalog,
+    parse_unit_price,
 )
 
 
 class TestJanAushadhiRadar(unittest.TestCase):
+    def test_brand_aliases_and_unit_price(self) -> None:
+        petril = [b for b in BRAND_ALIASES if b["brand"].lower() == "petril"]
+        self.assertTrue(petril)
+        self.assertEqual(petril[0]["salt"], "clonazepam")
+        self.assertEqual(petril[0]["company"], "Micro Labs")
+        self.assertEqual(parse_unit_price(15.0, "10's"), 1.5)
+        self.assertIsNone(parse_unit_price(45.0, "100ml"))
+
     def test_category_splitting(self) -> None:
         self.assertEqual(classify_product_category("Paracetamol Tablets IP 500mg", "Analgesic"), "Medicines")
         self.assertEqual(classify_product_category("Disposable Syringe 5ml", "Surgical"), "Surgical & Consumables")
