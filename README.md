@@ -1,54 +1,42 @@
-# JanAushadhi Price Radar
+# JanAushadhi-Price-Radar
 
-> **Live Web Portal:** Launch `index.html` or enable GitHub Pages to search 2,400+ official PMBJP generic salts vs. retail MRP.
+> **Known Limits, Audit Status & Disclaimer (Read Before Use)**
+> - **Unofficial & Not Medical Advice**: This project is not affiliated with PMBI / Department of Pharmaceuticals, Govt. of India. Consult a qualified doctor or pharmacist before substituting any medicine, and verify stock availability at a physical Jan Aushadhi Kendra.
+> - **Retail Price Comparisons Quarantined**: Upstream community `comparePrice` values contain duplicate retail MRPs across unrelated products and extreme outliers. Automated CI gates quarantine any retail price shared across `>2` unrelated therapeutic groups, implying `>95%` savings, or exceeding `5×` its group median. Retail savings claims are paused (`under validation`) until a 50-row manual audit achieves `<5%` error rate.
+> - **Category Separation**: Products are split into `Medicines`, `Surgical & Consumables`, `Nutraceuticals & Food`, and `Vaccines & Injectables` so non-medicines are never ranked alongside oral generics.
 
-An open-source, zero-login price transparency radar for **Pradhan Mantri Bhartiya Janaushadhi Pariyojana (PMBJP)** generic medicines — comparing official Jan Aushadhi MRPs against branded retail prices so Indian households can check salt-equivalent savings without commercial pharmacy bias.
+## Data & Methodology
 
-> **Medical Disclaimer:** This repository is strictly for **price transparency and educational reference**. Never substitute or alter a prescribed medicine without consulting a licensed doctor or pharmacist.
+- **Source**: Community-mirrored PMBJP catalog (`Achyutem/JanAushadhi` `ProductList.json`).
+- **Change Detection**: `data/history.json` tracks `DrugCode -> MRP_INR` across syncs and logs MRP changes.
+- **CI Quality Gates**: `tests/test_medicines.py` enforces duplicate-retail-price quarantine, `>95%` outlier quarantine, `>5×` group-median quarantine, and category splitting on every run.
 
----
+## Live Catalog Snapshot (Medicines)
 
-## Live Snapshot
+<!-- CATALOG:START -->
+_Last synced: `2026-12-09T17:40:21Z` | Total products: **2060** | Medicines: **1475** | Retail comparisons quarantined by CI gates: **1394** | Passed automated gates (pending human audit): **632** | MRP changes last run: **0**_
 
-<!-- STATS:START -->
-- **Last Synced:** `2026-12-09T17:17:50Z`
-- **Official PMBJP Generics:** `2060` medicines (`1770` with retail price comparisons)
-- **Average Savings vs Retail:** `72.0%` across compared salts
-- **Therapeutic Groups:** `62`
-<!-- STATS:END -->
+| Drug Code | Generic Name | Category | Unit Size | Official Jan Aushadhi MRP |
+| :--- | :--- | :--- | :--- | :--- |
+| `2250` | Abacavir 600mg and Lamivudine 300mg Tablets | Medicines | 30's Bottle | ₹925.00 |
+| `2249` | Abacavir 600mg, Dolutegravir 50mg and Lamivudine 300mg Tablets | Medicines | 30's Bottle | ₹2900.00 |
+| `2284` | Acamprosate Calcium Tablets 333mg | Medicines | 6's | ₹50.00 |
+| `2224` | Acarbose 50mg and Metformin Hydrochloride 500mg Tablets | Medicines | 10's | ₹83.00 |
+| `1488` | Acarbose Tablets IP 25 mg | Medicines | 10's | ₹40.00 |
+| `369` | Acarbose Tablets IP 50 mg | Medicines | 10's | ₹62.00 |
+| `2121` | Acebrophylline (sustained-release) 200mg, Montelukast 10mg and Fexofenadine 120mg Tablets | Medicines | 10's | ₹60.00 |
+| `1489` | Acebrophylline 100mg and Acetylcysteine 600mg Tablets | Medicines | 10's | ₹60.00 |
+| `1255` | Acebrophylline 200mg (Sustained Release) and Montelukast 10mg Tablets | Medicines | 10's | ₹55.00 |
+| `541` | Acebrophylline Capsules 100 mg | Medicines | 10's | ₹22.00 |
+| `1490` | Acebrophylline Sustained Release Tablets 200 mg | Medicines | 10's | ₹30.00 |
+| `1996` | Aceclofenac 100Mg, Paracetamol 325Mg And Trypsin-Chymotrypsin 150000Au Tablets | Medicines | 10's | ₹40.00 |
+| `1` | Aceclofenac 100mg and Paracetamol 325mg Tablets | Medicines | 10's | ₹10.00 |
+| `637` | Aceclofenac 100mg, Paracetamol 325mg and Chlorzoxazone 250mg Tablets | Medicines | 10's | ₹16.00 |
+| `512` | Aceclofenac 100mg, Paracetamol 325mg and Serratiopeptidase 15mg Tablets | Medicines | 10's | ₹19.00 |
+<!-- CATALOG:END -->
 
----
+## Local Usage
 
-## Top Savings Snapshot
-
-<!-- TOP:START -->
-| Drug Code | Generic Salt & Strength | Group | Unit | Jan Aushadhi MRP | Retail MRP | Savings |
-| --- | --- | --- | --- | --- | --- | --- |
-| `2248` | Janaushadhi Poshan (Malt based food with Cocoa, 30gm) | Nutraceuticals | 30g Sachet | ₹10.0 | ₹44839.0 | **100.0%** |
-| `6009` | Surgical Cap, Disposable(for Surgeons/Nurses) | Surgical & Medical Consumables | 1's | ₹2.0 | ₹1149.0 | **99.8%** |
-| `359` | Tetanus Vaccine IP | Vaccines | 0.5 ml Ampoule | ₹6.5 | ₹3248.0 | **99.8%** |
-| `2093` | Metoprolol Succinate (extended release) 50mg and Cilnidipine 10mg Tablets | Cardiovascular System (CVS) | 10's | ₹23.0 | ₹12846.0 | **99.8%** |
-| `5009` | Janaushadhi Suraksha (Adhesive Bandages Washproof) | Surgical & Medical Consumables | 1's | ₹1.0 | ₹353.0 | **99.7%** |
-| `790` | Aspirin Enteric Coated Tablets IP 75mg | Cardiovascular System (CVS) | 14's | ₹3.0 | ₹954.0 | **99.7%** |
-| `709` | Piroxicam with bezyl alcohol Injection 20 mg | Analgesic/Antipyretic/Anti-Inflammatory | 1 ml | ₹6.0 | ₹1862.0 | **99.7%** |
-| `6030` | Sterile Disposable Perfusion set with airway and needle adult use 150cm long smooth kink resist | Surgical & Medical Consumables | 1's | ₹13.0 | ₹4200.0 | **99.7%** |
-| `5097` | Alcohol Swab (Spirit Swab) | Surgical & Medical Consumables | 1's | ₹1.0 | ₹260.0 | **99.6%** |
-| `5010` | Syringe 2 ml with needle 24G | Surgical & Medical Consumables | 1's | ₹2.5 | ₹590.0 | **99.6%** |
-| `109` | Vancomycin Hydrochloride for Intravenous Infusion IP 500 mg | Antibiotics | Vial & Wfi | ₹135.0 | ₹34902.0 | **99.6%** |
-| `5011` | Syringe 5 ml with needle 24G | Surgical & Medical Consumables | 1's | ₹3.0 | ₹590.0 | **99.5%** |
-| `8178` | Surgical Cap | Surgical & Medical Consumables | 1's | ₹3.0 | ₹590.0 | **99.5%** |
-| `6006` | Rubber Examination Gloves, Non-sterile (Small) | Surgical & Medical Consumables | 1's | ₹3.5 | ₹695.0 | **99.5%** |
-| `513` | Piroxicam Capsules IP 20 mg | Analgesic/Antipyretic/Anti-Inflammatory | 10's | ₹9.0 | ₹1862.0 | **99.5%** |
-| `207` | Omeprazole Gastro-resistant Capsules IP 20 mg | Gastrointestinal (GIT) | 10's | ₹9.9 | ₹1862.0 | **99.5%** |
-| `6027` | Infant Feeding Tube, Sterile Size-10 Fg, length 50 cm) | Surgical & Medical Consumables | 1's | ₹10.0 | ₹1995.0 | **99.5%** |
-| `6028` | Infant Feeding Tube, Sterile Size-8 Fg, length 50 cm) | Surgical & Medical Consumables | 1's | ₹10.0 | ₹1995.0 | **99.5%** |
-| `6029` | Infant Feeding Tube, Sterile Size-5 Fg, length 50 cm) | Surgical & Medical Consumables | 1's | ₹10.0 | ₹1995.0 | **99.5%** |
-| `2615` | Norethisterone Acetate Controlled Release Tablets 10mg | Gynaecology | 10's | ₹27.0 | ₹5500.0 | **99.5%** |
-<!-- TOP:END -->
-
----
-
-## Quickstart
 ```bash
 python sync_medicines.py
 python -m unittest discover -s tests -v

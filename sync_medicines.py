@@ -1,35 +1,55 @@
-"""Sync PMBJP Jan Aushadhi generic medicine catalog, compute savings vs retail MRP, and export JSON/CSV/README."""
+"""Sync PMBJP Jan Aushadhi catalog, split product categories, quarantine unvalidated
+retail price outliers, track MRP changes over time, and export JSON/CSV/README.
+"""
 
 from __future__ import annotations
 
 import argparse
 import csv
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import re
-from typing import Any
+import statistics
 import urllib.request
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 CATALOG_URL = "https://raw.githubusercontent.com/Achyutem/JanAushadhi/main/ProductList.json"
 CSV_PATH = ROOT / "jan_aushadhi_catalog.csv"
 JSON_PATH = ROOT / "data" / "medicines.json"
+HISTORY_PATH = ROOT / "data" / "history.json"
 README_PATH = ROOT / "README.md"
 
 FIELDNAMES = [
     "DrugCode",
     "GenericName",
+    "ProductCategory",
     "GroupName",
     "UnitSize",
     "MRP_INR",
-    "Retail_MRP_INR",
-    "Savings_INR",
-    "Savings_Pct",
-    "CompareUnit",
+    "Retail_Status",
+    "Validated_Retail_MRP_INR",
+    "Validated_Savings_Pct",
+    "Validation_Flags",
 ]
 
 _NUM_RE = re.compile(r"(\d+(?:\.\d+)?)")
+
+SURGICAL_KEYWORDS = (
+    "syringe", "needle", "glove", "bandage", "gauze", "cotton", "catheter",
+    "feeding tube", "surgical", "mask", "cannula", "suture", "dressing",
+    "urine bag", "scalpel", "blade", "drape", "cap ", "apron", "condom",
+)
+NUTRA_KEYWORDS = (
+    "malt", "protein", "nutritional", "energy drink", "ors", "electrolyte",
+    "supplement", "whey", "glucose", "milk", "biscuit", "food",
+)
+INJECTABLE_KEYWORDS = (
+    "injection", "inj.", "inj ", "vaccine", "ampoule", "vial", "infusion",
+    "i.v.", "iv ", "intramuscular", "intravenous",
+)
 
 
 def _parse_price(val: Any) -> float | None:
@@ -40,6 +60,76 @@ def _parse_price(val: Any) -> float | None:
         return None
     num = float(m.group(1))
     return num if num > 0 else None
+
+
+def classify_product_category(name: str, group: str) -> str:
+    """Split medicines from surgical consumables, nutraceuticals, and injectables."""
+    text = f"{name} {group}".lower()
+    if "surgical" in group.lower() or any(kw in text for kw in SURGICAL_KEYWORDS):
+        return "Surgical & Consumables"
+    if "nutraceutical" in group.lower() or any(kw in text for kw in NUTRA_KEYWORDS):
+        return "Nutraceuticals & Food"
+    if any(kw in text for kw in INJECTABLE_KEYWORDS):
+        return "Vaccines & Injectables"
+    return "Medicines"
+
+
+def validate_retail_prices(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Quarantine suspicious retail MRPs (shared across unrelated groups, >95% savings,
+    or >5x group median) instead of publishing misleading savings claims.
+    """
+    price_groups: dict[float, set[str]] = defaultdict(set)
+    group_prices: dict[str, list[float]] = defaultdict(list)
+
+    for r in rows:
+        rp = r.get("_raw_retail")
+        grp = r["GroupName"]
+        if rp is not None:
+            price_groups[round(rp, 2)].add(grp)
+            group_prices[grp].append(rp)
+
+    group_medians: dict[str, float] = {
+        grp: statistics.median(vals)
+        for grp, vals in group_prices.items()
+        if len(vals) >= 5
+    }
+
+    for r in rows:
+        rp = r.pop("_raw_retail", None)
+        mrp = r["MRP_INR"]
+        grp = r["GroupName"]
+        flags: list[str] = []
+
+        if rp is None:
+            r["Retail_Status"] = "no_retail_data"
+            r["Validated_Retail_MRP_INR"] = None
+            r["Validated_Savings_Pct"] = None
+            r["Validation_Flags"] = ""
+            continue
+
+        if rp <= mrp:
+            flags.append("retail_not_higher_than_mrp")
+        if len(price_groups.get(round(rp, 2), set())) > 2:
+            flags.append("duplicate_retail_across_groups")
+        raw_savings_pct = ((rp - mrp) / rp) * 100.0 if rp > 0 else 0.0
+        if raw_savings_pct > 95.0:
+            flags.append("extreme_savings_gt_95pct")
+        med = group_medians.get(grp)
+        if med and rp > (med * 5.0):
+            flags.append("group_median_outlier_gt_5x")
+
+        if flags:
+            r["Retail_Status"] = "quarantined"
+            r["Validated_Retail_MRP_INR"] = None
+            r["Validated_Savings_Pct"] = None
+            r["Validation_Flags"] = "; ".join(flags)
+        else:
+            r["Retail_Status"] = "under_audit_passed_gates"
+            r["Validated_Retail_MRP_INR"] = round(rp, 2)
+            r["Validated_Savings_Pct"] = round(raw_savings_pct, 1)
+            r["Validation_Flags"] = ""
+
+    return rows
 
 
 def normalize_catalog(raw_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -54,97 +144,147 @@ def normalize_catalog(raw_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not code or not name or mrp is None or code in seen_codes:
             continue
         seen_codes.add(code)
-        retail = _parse_price(item.get("comparePrice"))
-        savings_inr = round(retail - mrp, 2) if retail and retail > mrp else 0.0
-        savings_pct = round((savings_inr / retail) * 100.0, 1) if retail and savings_inr > 0 else 0.0
+        group = re.sub(r"\s+", " ", str(item.get("GroupName") or "General")).strip()
+        unit = re.sub(r"\s+", " ", str(item.get("UnitSize") or "")).strip()
         rows.append(
             {
                 "DrugCode": code,
                 "GenericName": name,
-                "GroupName": str(item.get("GroupName") or "General").strip(),
-                "UnitSize": str(item.get("UnitSize") or "").strip(),
+                "ProductCategory": classify_product_category(name, group),
+                "GroupName": group,
+                "UnitSize": unit,
                 "MRP_INR": round(mrp, 2),
-                "Retail_MRP_INR": round(retail, 2) if retail else "",
-                "Savings_INR": savings_inr if savings_inr > 0 else "",
-                "Savings_Pct": savings_pct if savings_pct > 0 else "",
-                "CompareUnit": str(item.get("compareQuant") or "").strip(),
+                "_raw_retail": _parse_price(item.get("comparePrice")),
             }
         )
-    rows.sort(key=lambda r: (float(r["Savings_Pct"] or 0), -float(r["MRP_INR"])), reverse=True)
+
+    validate_retail_prices(rows)
+    rows.sort(key=lambda r: (r["ProductCategory"], r["GenericName"], r["DrugCode"]))
     return rows
 
 
-def fetch_catalog(url: str = CATALOG_URL, timeout: int = 15) -> list[dict[str, Any]]:
-    req = urllib.request.Request(url, headers={"User-Agent": "JanAushadhi-Price-Radar/1.0"})
+def detect_mrp_changes(
+    current_rows: list[dict[str, Any]],
+    prev_history: dict[str, Any],
+    synced_at: str,
+) -> dict[str, Any]:
+    """Compare current Jan Aushadhi MRPs against prior sync to log price changes."""
+    prev_prices: dict[str, float] = prev_history.get("latest_mrp_by_code", {})
+    changes: list[dict[str, Any]] = prev_history.get("recent_changes", [])
+    new_changes: list[dict[str, Any]] = []
+
+    for r in current_rows:
+        code = r["DrugCode"]
+        cur_mrp = r["MRP_INR"]
+        if code in prev_prices and prev_prices[code] != cur_mrp:
+            new_changes.append(
+                {
+                    "synced_at": synced_at,
+                    "DrugCode": code,
+                    "GenericName": r["GenericName"],
+                    "old_mrp": prev_prices[code],
+                    "new_mrp": cur_mrp,
+                }
+            )
+
+    updated_prices = {r["DrugCode"]: r["MRP_INR"] for r in current_rows}
+    combined_changes = (new_changes + changes)[:200]
+    return {
+        "last_synced": synced_at,
+        "tracked_codes": len(updated_prices),
+        "changes_detected_last_run": len(new_changes),
+        "recent_changes": combined_changes,
+        "latest_mrp_by_code": updated_prices,
+    }
+
+
+def fetch_catalog(url: str = CATALOG_URL, timeout: int = 25) -> list[dict[str, Any]]:
+    req = urllib.request.Request(url, headers={"User-Agent": "JanAushadhi-Price-Radar/2.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8", errors="replace"))
-    return data if isinstance(data, list) else []
+        data = json.loads(resp.read().decode("utf-8"))
+    if not isinstance(data, list):
+        raise ValueError("Expected JSON list from catalog source")
+    return data
 
 
-def update_readme(rows: list[dict[str, Any]], payload: dict[str, Any], readme_path: Path = README_PATH) -> None:
-    if not readme_path.exists():
+def update_readme(rows: list[dict[str, Any]], synced_at: str, history: dict[str, Any]) -> None:
+    if not README_PATH.exists():
         return
-    txt = readme_path.read_text(encoding="utf-8")
-    stats = (
-        f"- **Last Synced:** `{payload['generated_at']}`\n"
-        f"- **Official PMBJP Generics:** `{payload['total_medicines']}` medicines (`{payload['with_retail_comparison']}` with retail price comparisons)\n"
-        f"- **Average Savings vs Retail:** `{payload['avg_savings_pct']}%` across compared salts\n"
-        f"- **Therapeutic Groups:** `{len(payload['groups'])}`"
-    )
-    txt = re.sub(
-        r"<!-- STATS:START -->.*?<!-- STATS:END -->",
-        f"<!-- STATS:START -->\n{stats}\n<!-- STATS:END -->",
-        txt,
-        flags=re.S,
-    )
-    top_lines = [
-        "| Drug Code | Generic Salt & Strength | Group | Unit | Jan Aushadhi MRP | Retail MRP | Savings |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+    text = README_PATH.read_text(encoding="utf-8")
+    start, end = "<!-- CATALOG:START -->", "<!-- CATALOG:END -->"
+    if start not in text or end not in text:
+        return
+
+    quarantined = sum(1 for r in rows if r["Retail_Status"] == "quarantined")
+    passed = sum(1 for r in rows if r["Retail_Status"] == "under_audit_passed_gates")
+    meds = [r for r in rows if r["ProductCategory"] == "Medicines"]
+
+    lines = [
+        f"_Last synced: `{synced_at}` | Total products: **{len(rows)}** | Medicines: **{len(meds)}** | Retail comparisons quarantined by CI gates: **{quarantined}** | Passed automated gates (pending human audit): **{passed}** | MRP changes last run: **{history.get('changes_detected_last_run', 0)}**_",
+        "",
+        "| Drug Code | Generic Name | Category | Unit Size | Official Jan Aushadhi MRP |",
+        "| :--- | :--- | :--- | :--- | :--- |",
     ]
-    for r in rows[:20]:
-        top_lines.append(
-            f"| `{r['DrugCode']}` | {r['GenericName']} | {r['GroupName']} | {r['UnitSize']} | ₹{r['MRP_INR']} | ₹{r['Retail_MRP_INR']} | **{r['Savings_Pct']}%** |"
+    for r in meds[:15]:
+        name = r["GenericName"].replace("|", "\\|")
+        lines.append(
+            f"| `{r['DrugCode']}` | {name} | {r['ProductCategory']} | {r['UnitSize']} | ₹{r['MRP_INR']:.2f} |"
         )
-    txt = re.sub(
-        r"<!-- TOP:START -->.*?<!-- TOP:END -->",
-        f"<!-- TOP:START -->\n" + "\n".join(top_lines) + "\n<!-- TOP:END -->",
-        txt,
-        flags=re.S,
-    )
-    readme_path.write_text(txt, encoding="utf-8")
+
+    block = f"{start}\n" + "\n".join(lines) + f"\n{end}"
+    README_PATH.write_text(text.split(start, 1)[0] + block + text.split(end, 1)[1], encoding="utf-8")
 
 
-def run_sync(*, raw_items: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    items = raw_items if raw_items is not None else fetch_catalog()
-    rows = normalize_catalog(items)
-    CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with CSV_PATH.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=FIELDNAMES)
-        w.writeheader()
-        w.writerows(rows)
+def write_outputs(rows: list[dict[str, Any]], synced_at: str) -> dict[str, Any]:
+    JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+    prev_history: dict[str, Any] = {}
+    if HISTORY_PATH.exists():
+        try:
+            prev_history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            prev_history = {}
 
-    compared = [r for r in rows if r["Savings_Pct"] != ""]
-    avg_sav = round(sum(float(r["Savings_Pct"]) for r in compared) / max(1, len(compared)), 1)
-    groups = sorted({r["GroupName"] for r in rows if r["GroupName"]})
+    history = detect_mrp_changes(rows, prev_history, synced_at)
+    HISTORY_PATH.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
+
     payload = {
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "total_medicines": len(rows),
-        "with_retail_comparison": len(compared),
-        "avg_savings_pct": avg_sav,
-        "groups": groups,
+        "synced_at": synced_at,
+        "source": CATALOG_URL,
+        "retail_comparison_notice": "Retail comparison values from upstream community JSON are quarantined when failing outlier/duplication gates and remain under audit.",
+        "count": len(rows),
+        "quarantined_count": sum(1 for r in rows if r["Retail_Status"] == "quarantined"),
+        "passed_gates_count": sum(1 for r in rows if r["Retail_Status"] == "under_audit_passed_gates"),
+        "changes_detected_last_run": history["changes_detected_last_run"],
         "medicines": rows,
     }
-    JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
-    JSON_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    update_readme(rows, payload)
+    JSON_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    with CSV_PATH.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=FIELDNAMES)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    update_readme(rows, synced_at, history)
     return payload
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Sync Jan Aushadhi medicine price catalog.")
-    parser.parse_args()
-    res = run_sync()
-    print(f"Synced {res['total_medicines']} Jan Aushadhi generics ({res['with_retail_comparison']} compared, avg savings {res['avg_savings_pct']}%)")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    raw = fetch_catalog()
+    rows = normalize_catalog(raw)
+    synced_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not args.dry_run:
+        info = write_outputs(rows, synced_at)
+        print(
+            f"Synced {info['count']} Jan Aushadhi items "
+            f"(quarantined {info['quarantined_count']} retail outliers, "
+            f"{info['passed_gates_count']} passed automated gates)"
+        )
+    else:
+        print(f"Dry-run normalized {len(rows)} items")
     return 0
 
 

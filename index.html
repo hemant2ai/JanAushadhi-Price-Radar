@@ -3,145 +3,156 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JanAushadhi Price Radar — Official Generic vs. Retail Medicine MRP</title>
+  <title>JanAushadhi Price Radar — Official PMBJP Generic MRP Directory</title>
   <style>
     :root {
-      --bg: #081018;
-      --surface: #0f1b28;
-      --surface-2: #162536;
-      --border: #23364c;
-      --ink: #eef4fa;
-      --muted: #9fb3c8;
-      --green: #10b981;
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --sans: Inter, system-ui, -apple-system, sans-serif;
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #34d399;
+      --warn: #f59e0b;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.5; }
-    header { padding: 18px 22px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-    h1 { margin: 0; font-size: 1.3rem; color: #fff; }
-    .sub { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
-    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px 18px 60px; }
-    .disclaimer { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; padding: 10px 14px; border-radius: 10px; font-size: 0.84rem; margin-bottom: 16px; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .kpi-v { font-size: 1.5rem; font-weight: 800; color: var(--green); }
-    .controls { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; margin-bottom: 14px; }
-    @media (max-width: 800px) { .controls { grid-template-columns: 1fr; } }
-    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); font-size: 0.88rem; }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--green); color: #052e16; border-color: var(--green); }
-    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 780px; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
-    th { background: var(--surface-2); color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
-    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #34d399; }
-    .btn-sm { padding: 4px 9px; font-size: 0.76rem; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 56px; }
+    header h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    header p { margin: 0; color: var(--muted); }
+    .notice {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-left: 4px solid var(--warn);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 16px 0;
+      font-size: 0.9rem;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr auto;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    @media (max-width: 780px) { .controls { grid-template-columns: 1fr; } }
+    input, select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { background: #0f172a; color: var(--muted); font-weight: 600; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; background: rgba(52,211,153,0.16); color: var(--accent); }
+    .pill-warn { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 10px; }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>JanAushadhi Price Radar</h1>
-      <div class="sub">Search 2,400+ official PMBJP generic salt prices vs. retail branded MRP</div>
-    </div>
-    <a href="https://janaushadhi.gov.in/" target="_blank" rel="noopener noreferrer" style="color:var(--cyan); font-weight:600; text-decoration:none;">Official PMBJP Portal ↗</a>
-  </header>
-
   <div class="wrap">
-    <div class="disclaimer">
-      <strong>Medical Disclaimer:</strong> For price transparency only — never medical advice. Always verify exact salt composition, dosage, and suitability with a licensed doctor or pharmacist before switching medicines.
-    </div>
+    <header>
+      <h1>JanAushadhi Price Radar</h1>
+      <p>Searchable catalog of official PMBJP Jan Aushadhi generic medicines, surgical consumables, and nutraceuticals.</p>
+    </header>
 
-    <div class="kpis">
-      <div class="card"><div class="sub">PMBJP Generics</div><div class="kpi-v" id="k-total">—</div></div>
-      <div class="card"><div class="sub">Retail Comparisons</div><div class="kpi-v" id="k-comp">—</div></div>
-      <div class="card"><div class="sub">Avg. Savings vs Retail</div><div class="kpi-v" id="k-avg">—</div></div>
-      <div class="card"><div class="sub">Monthly Cart Savings</div><div class="kpi-v" id="k-cart">₹0</div></div>
+    <div class="notice">
+      <strong>Unofficial &amp; Not Medical Advice:</strong> Not affiliated with PMBI / Govt. of India. Always consult a licensed doctor/pharmacist before substituting medicines, and verify availability at your local Jan Aushadhi Kendra.
+      <br /><strong>Retail Price Comparison Status:</strong> <em>Under Validation</em> — upstream retail comparison values failing duplicate-price or extreme-outlier gates are quarantined and hidden from default rankings.
     </div>
 
     <div class="controls">
-      <input id="q" type="search" placeholder="Search salt or medicine (e.g. Paracetamol, Metformin, Atorvastatin, Insulin)..." oninput="render()" />
-      <select id="grp" onchange="render()"><option value="">All Therapeutic Groups</option></select>
-      <select id="sav" onchange="render()">
-        <option value="0">Any Savings</option>
-        <option value="50">50%+ Cheaper</option>
-        <option value="75">75%+ Cheaper</option>
+      <input id="q" type="search" placeholder="Search generic salt, drug code, or therapeutic group..." />
+      <select id="catFilter">
+        <option value="Medicines">Medicines (Default)</option>
+        <option value="">All Categories</option>
+        <option value="Surgical &amp; Consumables">Surgical &amp; Consumables</option>
+        <option value="Nutraceuticals &amp; Food">Nutraceuticals &amp; Food</option>
+        <option value="Vaccines &amp; Injectables">Vaccines &amp; Injectables</option>
       </select>
-      <button onclick="clearCart()">Clear Cart (<span id="cart-cnt">0</span>)</button>
+      <select id="groupFilter"><option value="">All Therapeutic Groups</option></select>
+      <a href="./jan_aushadhi_catalog.csv" download style="align-self:center;">Download CSV</a>
     </div>
 
-    <div id="count-bar" class="sub" style="margin-bottom:8px;">Loading catalog...</div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Generic Salt &amp; Strength</th>
-            <th>Group</th>
-            <th>Unit</th>
-            <th>Jan Aushadhi MRP</th>
-            <th>Retail MRP</th>
-            <th>Savings</th>
-            <th>Monthly Calc</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
-    </div>
+    <div id="summary" class="meta">Loading Jan Aushadhi catalog...</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Drug Code</th>
+          <th>Generic Name</th>
+          <th>Category</th>
+          <th>Unit Size</th>
+          <th>Official Jan Aushadhi MRP</th>
+          <th>Retail Audit Status</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
   </div>
 
   <script>
-    let DATA = [];
-    let cart = [];
-    const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-
-    function addCart(code) {
-      const m = DATA.find(x => x.DrugCode === code);
-      if (m) { cart.push(m); updateCart(); }
-    }
-    function clearCart() { cart = []; updateCart(); }
-    function updateCart() {
-      document.getElementById("cart-cnt").textContent = cart.length;
-      const sav = cart.reduce((s, x) => s + (Number(x.Savings_INR) || 0), 0);
-      document.getElementById("k-cart").textContent = `₹${sav.toFixed(0)}`;
-    }
+    let allItems = [];
 
     function render() {
       const q = document.getElementById("q").value.trim().toLowerCase();
-      const g = document.getElementById("grp").value;
-      const minSav = Number(document.getElementById("sav").value || 0);
-      const list = DATA.filter(m => {
-        if (g && m.GroupName !== g) return false;
-        if (minSav > 0 && (Number(m.Savings_Pct) || 0) < minSav) return false;
-        if (q && !`${m.GenericName} ${m.GroupName} ${m.DrugCode}`.toLowerCase().includes(q)) return false;
-        return true;
+      const cat = document.getElementById("catFilter").value;
+      const grp = document.getElementById("groupFilter").value;
+
+      const filtered = allItems.filter(item => {
+        if (cat && item.ProductCategory !== cat) return false;
+        if (grp && item.GroupName !== grp) return false;
+        if (!q) return true;
+        return [item.DrugCode, item.GenericName, item.GroupName, item.ProductCategory]
+          .join(" ").toLowerCase().includes(q);
       });
-      document.getElementById("count-bar").textContent = `Showing ${Math.min(list.length, 150)} of ${list.length} matching generics`;
-      document.getElementById("tbody").innerHTML = list.slice(0, 150).map(m => `
-        <tr>
-          <td><code>${esc(m.DrugCode)}</code></td>
-          <td><strong>${esc(m.GenericName)}</strong></td>
-          <td>${esc(m.GroupName)}</td>
-          <td>${esc(m.UnitSize)}</td>
-          <td><strong style="color:var(--green)">₹${m.MRP_INR}</strong></td>
-          <td>${m.Retail_MRP_INR ? `₹${m.Retail_MRP_INR}` : "—"}</td>
-          <td>${m.Savings_Pct ? `<span class="pill">${m.Savings_Pct}% off (₹${m.Savings_INR})</span>` : "—"}</td>
-          <td><button class="btn-sm primary" onclick="addCart('${esc(m.DrugCode)}')">+ Add</button></td>
-        </tr>`).join("");
+
+      document.getElementById("summary").textContent =
+        `Showing ${Math.min(filtered.length, 250)} of ${filtered.length} matching items (Total catalog: ${allItems.length}).`;
+
+      document.getElementById("tbody").innerHTML = filtered.slice(0, 250).map(item => {
+        const retailCell = item.Retail_Status === "under_audit_passed_gates" && item.Validated_Retail_MRP_INR
+          ? `<span class="pill">₹${item.Validated_Retail_MRP_INR.toFixed(2)} (under audit)</span>`
+          : `<span class="pill pill-warn">${item.Retail_Status === "quarantined" ? "Quarantined (outlier)" : "Under validation"}</span>`;
+        return `
+          <tr>
+            <td><code>${item.DrugCode}</code></td>
+            <td><strong>${item.GenericName}</strong><br /><span style="color:#9ca3af;font-size:0.8rem;">${item.GroupName}</span></td>
+            <td>${item.ProductCategory}</td>
+            <td>${item.UnitSize}</td>
+            <td><strong>₹${item.MRP_INR.toFixed(2)}</strong></td>
+            <td>${retailCell}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    fetch("data/medicines.json").then(r => r.json()).then(d => {
-      DATA = d.medicines || [];
-      document.getElementById("k-total").textContent = d.total_medicines || 0;
-      document.getElementById("k-comp").textContent = d.with_retail_comparison || 0;
-      document.getElementById("k-avg").textContent = `${d.avg_savings_pct || 0}%`;
-      const sel = document.getElementById("grp");
-      (d.groups || []).forEach(g => { const o = document.createElement("option"); o.value = g; o.textContent = g; sel.appendChild(o); });
+    async function init() {
+      const resp = await fetch("./data/medicines.json");
+      const data = await resp.json();
+      allItems = data.medicines || [];
+      const groups = [...new Set(allItems.map(x => x.GroupName))].sort();
+      const gSel = document.getElementById("groupFilter");
+      groups.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g; opt.textContent = g; gSel.appendChild(opt);
+      });
       render();
+    }
+
+    ["q", "catFilter", "groupFilter"].forEach(id => {
+      document.getElementById(id).addEventListener(id === "q" ? "input" : "change", render);
     });
+    init();
   </script>
 </body>
 </html>
