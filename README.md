@@ -1,5 +1,12 @@
 # JanAushadhi-Price-Radar
 
+[![CI](https://github.com/hemant2ai/JanAushadhi-Price-Radar/actions/workflows/ci.yml/badge.svg)](https://github.com/hemant2ai/JanAushadhi-Price-Radar/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+## Why Use This Instead of the Official PDF or ChatGPT?
+
+Indian prescriptions list **brand names** (`Petril`, `Dolo`, `Telma`, `Pan-D`), while Jan Aushadhi Kendras stock by **generic salt** (`Clonazepam`, `Paracetamol`, `Telmisartan`, `Pantoprazole`) and **PMBJP Drug Code**. This tool maps common Indian brands and manufacturers to their generic salts, normalizes **per-tablet/unit prices**, lets you build a **Monthly Kendra Basket with Drug Codes**, and **quarantines unverified retail price outliers** instead of showing misleading savings numbers.
+
 > **Known Limits, Audit Status & Disclaimer (Read Before Use)**
 > - **Unofficial & Not Medical Advice**: This project is not affiliated with PMBI / Department of Pharmaceuticals, Govt. of India. Consult a qualified doctor or pharmacist before substituting any medicine, and verify stock availability at a physical Jan Aushadhi Kendra.
 > - **Retail Price Comparisons Quarantined**: Upstream community `comparePrice` values contain duplicate retail MRPs across unrelated products and extreme outliers. Automated CI gates quarantine any retail price shared across `>2` unrelated therapeutic groups, implying `>95%` savings, or exceeding `5×` its group median. Retail savings claims are paused (`under validation`) until a 50-row manual audit achieves `<5%` error rate.
